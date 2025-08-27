@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gobblet Solver</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: white;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+        }
+
+        .game-area {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            height: fit-content;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: #8B4513;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background: #DEB887;
+            border: 3px solid #8B4513;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .cell:hover {
+            background: #F4E4BC;
+            transform: scale(1.05);
+        }
+
+        .cell.highlight {
+            background: #90EE90 !important;
+            box-shadow: 0 0 15px rgba(144, 238, 144, 0.8);
+        }
+
+        .piece {
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 3px 3px 8px rgba(0,0,0,0.4);
+        }
+
+        .piece:hover {
+            transform: scale(1.1);
+        }
+
+        .piece.ivory {
+            background: linear-gradient(145deg, #FFFAF0, #F5F5DC);
+            color: #8B4513;
+            border: 2px solid #DDD;
+        }
+
+        .piece.ebony {
+            background: linear-gradient(145deg, #2F2F2F, #1C1C1C);
+            color: #DDD;
+            border: 2px solid #444;
+        }
+
+        .piece.large {
+            width: 70px;
+            height: 70px;
+            font-size: 18px;
+        }
+
+        .piece.medium {
+            width: 50px;
+            height: 50px;
+            font-size: 14px;
+        }
+
+        .piece.small {
+            width: 35px;
+            height: 35px;
+            font-size: 12px;
+        }
+
+        .inventory {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .player-pieces {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .player-pieces h3 {
+            margin: 0 0 15px 0;
+            text-align: center;
+        }
+
+        .pieces-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .current-player {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .evaluation {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .evaluation.winning {
+            background: rgba(34, 139, 34, 0.3);
+        }
+
+        .evaluation.losing {
+            background: rgba(220, 20, 60, 0.3);
+        }
+
+        .evaluation.draw {
+            background: rgba(255, 165, 0, 0.3);
+        }
+
+        .best-move {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .controls button {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .ai-move-btn {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .ai-move-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+        }
+
+        .rules {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .rules h4 {
+            margin-top: 0;
+            color: #FFD700;
+        }
+
+        .move-list-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .move-list-content {
+            background: rgba(255, 255, 255, 0.95);
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 70vh;
+            overflow-y: auto;
+            color: #333;
+        }
+
+        .move-list-content h3 {
+            color: #667eea;
+            margin-top: 0;
+        }
+
+        .move-list-text {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+
+        .move-list-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .move-list-buttons button {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .move-list-buttons button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .board {
+                max-width: 300px;
+            }
+            
+            .cell {
+                width: 80px;
+                height: 80px;
+            }
+            
+            .piece.large {
+                width: 55px;
+                height: 55px;
+            }
+            
+            .piece.medium {
+                width: 40px;
+                height: 40px;
+            }
+            
+            .piece.small {
+                width: 28px;
+                height: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-area">
+            <h1>🌟 Gobblet Solver 🌟</h1>
+            
+            <div class="status">
+                <div class="current-player">Current Player: <span id="currentPlayer">Ivory</span></div>
+                <div class="evaluation" id="evaluation">Click "Analyze Position" to see evaluation</div>
+                <div class="best-move" id="bestMove">Best move will appear here</div>
+            </div>
+            
+            <div class="board" id="board"></div>
+            
+            <div style="text-align: center; margin: 20px 0; max-width: 400px; margin-left: auto; margin-right: auto;">
+                <button class="ai-move-btn" onclick="makeAIMove()" style="width: 100%; margin-bottom: 15px;">🤖 Make AI Move</button>
+                <button class="ai-move-btn" onclick="analyzePosition()" style="width: 100%; margin-bottom: 15px;">🧠 Analyze Position</button>
+                <button class="ai-move-btn" onclick="showMoveList()" style="width: 100%;">📋 Show Move List</button>
+            </div>
+            
+            <div class="inventory">
+                <div class="player-pieces">
+                    <h3>🤍 Ivory Pieces</h3>
+                    <div class="pieces-row" id="ivoryPieces"></div>
+                </div>
+                
+                <div style="text-align: center; margin: 10px 0;">
+                    <button class="ai-move-btn" onclick="togglePlayer()" style="width: 100%;">🔀 Switch Player</button>
+                </div>
+                
+                <div class="player-pieces">
+                    <h3>🖤 Ebony Pieces</h3>
+                    <div class="pieces-row" id="ebonyPieces"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button onclick="resetGame()">🔄 Reset Game</button>
+            <button onclick="undoMove()">↶ Undo Move</button>
+            
+            <div class="rules">
+                <h4>📜 Game Rules:</h4>
+                <p><strong>Goal:</strong> Get 3 pieces of your color in a row (horizontal, vertical, or diagonal)</p>
+                <p><strong>Pieces:</strong> Large pieces can cover medium and small pieces. Medium pieces can cover small pieces.</p>
+                <p><strong>First Turn:</strong> The starting player cannot place a large piece in the center square.</p>
+                <p><strong>How to Play:</strong> Click a piece from your inventory, then click a board square to place it.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move List Modal -->
+    <div id="moveListModal" class="move-list-modal">
+        <div class="move-list-content">
+            <h3>📋 Game Move List</h3>
+            <div class="move-list-text" id="moveListText"></div>
+            <div class="move-list-buttons">
+                <button onclick="copyMoveList()">📋 Copy to Clipboard</button>
+                <button onclick="closeMoveList()">❌ Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            board: Array(9).fill(null),
+            currentPlayer: 'ivory',
+            pieces: {
+                ivory: { large: 2, medium: 3, small: 3 },
+                ebony: { large: 2, medium: 3, small: 3 }
+            },
+            firstMove: true,
+            selectedPiece: null,
+            moveHistory: [],
+            moveList: [] // Track moves for the move list
+        };
+
+        // Initialize the game
+        function initGame() {
+            try {
+                createBoard();
+                createInventory();
+                updateDisplay();
+            } catch (error) {
+                console.error('Error initializing game:', error);
+            }
+        }
+
+        function createBoard() {
+            const board = document.getElementById('board');
+            if (!board) return;
+            
+            board.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => placePiece(i));
+                board.appendChild(cell);
+            }
+        }
+
+        function createInventory() {
+            createPlayerInventory('ivory');
+            createPlayerInventory('ebony');
+        }
+
+        function createPlayerInventory(color) {
+            const container = document.getElementById(color + 'Pieces');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            const sizes = ['large', 'medium', 'small'];
+            sizes.forEach(size => {
+                const count = gameState.pieces[color][size];
+                for (let i = 0; i < count; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = `piece ${color} ${size}`;
+                    piece.textContent = size[0].toUpperCase();
+                    piece.dataset.color = color;
+                    piece.dataset.size = size;
+                    
+                    if (color === gameState.currentPlayer && count > 0) {
+                        piece.style.cursor = 'pointer';
+                        piece.addEventListener('click', () => selectPiece(color, size));
+                    } else {
+                        piece.style.cursor = 'not-allowed';
+                        piece.style.opacity = '0.5';
+                    }
+                    
+                    container.appendChild(piece);
+                }
+            });
+        }
+
+        function selectPiece(color, size) {
+            if (color !== gameState.currentPlayer) return;
+            if (gameState.pieces[color][size] <= 0) return;
+            
+            // Remove previous selection
+            document.querySelectorAll('.piece').forEach(p => {
+                if (p.classList.contains('ivory')) {
+                    p.style.border = '2px solid #DDD';
+                    p.style.boxShadow = '3px 3px 8px rgba(0,0,0,0.4)';
+                } else {
+                    p.style.border = '2px solid #444';
+                    p.style.boxShadow = '3px 3px 8px rgba(0,0,0,0.4)';
+                }
+            });
+            
+            // Select new piece
+            gameState.selectedPiece = { color, size };
+            
+            // Find and highlight the clicked piece
+            const pieces = document.querySelectorAll(`.piece.${color}.${size}`);
+            if (pieces.length > 0) {
+                pieces[0].style.border = '3px solid #FFD700';
+                pieces[0].style.boxShadow = '0 0 15px rgba(255, 215, 0, 0.8)';
+            }
+        }
+
+        function placePiece(index) {
+            if (!gameState.selectedPiece) {
+                document.getElementById('bestMove').textContent = 'Please select a piece from your inventory first!';
+                return;
+            }
+            
+            const { color, size } = gameState.selectedPiece;
+            
+            if (!isValidPlacement(index, color, size)) {
+                document.getElementById('bestMove').textContent = 'Invalid move! Try a different square or piece.';
+                return;
+            }
+            
+            // Save current state for undo
+            gameState.moveHistory.push({
+                board: [...gameState.board],
+                pieces: JSON.parse(JSON.stringify(gameState.pieces)),
+                currentPlayer: gameState.currentPlayer,
+                firstMove: gameState.firstMove
+            });
+            
+            // Record the move
+            const moveNumber = Math.floor(gameState.moveList.length / 2) + 1;
+            gameState.moveList.push({
+                moveNumber: moveNumber,
+                player: color,
+                piece: size,
+                position: index + 1,
+                description: `${color.charAt(0).toUpperCase() + color.slice(1)} plays ${size} piece on square ${index + 1}`
+            });
+            
+            // Place the piece
+            gameState.board[index] = { color, size };
+            gameState.pieces[color][size]--;
+            gameState.selectedPiece = null;
+            
+            // Check for win
+            const winner = checkWin();
+            if (winner) {
+                setTimeout(() => alert(`${winner.toUpperCase()} wins! 🎉`), 100);
+                return;
+            }
+            
+            // Switch player
+            gameState.currentPlayer = gameState.currentPlayer === 'ivory' ? 'ebony' : 'ivory';
+            gameState.firstMove = false;
+            
+            // Clear analysis
+            clearAnalysis();
+            updateDisplay();
+        }
+
+        function isValidPlacement(index, color, size) {
+            const cell = gameState.board[index];
+            
+            // First move restriction
+            if (gameState.firstMove && size === 'large' && index === 4) {
+                return false;
+            }
+            
+            // Empty cell is always valid
+            if (!cell) return true;
+            
+            // Can only cover with larger pieces
+            const sizeOrder = { small: 1, medium: 2, large: 3 };
+            return sizeOrder[size] > sizeOrder[cell.size];
+        }
+
+        function checkWin() {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                [0, 4, 8], [2, 4, 6] // diagonals
+            ];
+            
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                const cells = [gameState.board[a], gameState.board[b], gameState.board[c]];
+                
+                if (cells[0] && cells[1] && cells[2] && 
+                    cells[0].color === cells[1].color && 
+                    cells[1].color === cells[2].color) {
+                    return cells[0].color;
+                }
+            }
+            
+            return null;
+        }
+
+        function updateDisplay() {
+            // Update current player
+            const currentPlayerEl = document.getElementById('currentPlayer');
+            if (currentPlayerEl) {
+                currentPlayerEl.textContent = gameState.currentPlayer.charAt(0).toUpperCase() + gameState.currentPlayer.slice(1);
+            }
+            
+            // Update board
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach((cell, index) => {
+                cell.innerHTML = '';
+                cell.classList.remove('highlight');
+                
+                const piece = gameState.board[index];
+                if (piece) {
+                    const pieceElement = document.createElement('div');
+                    pieceElement.className = `piece ${piece.color} ${piece.size}`;
+                    pieceElement.textContent = piece.size[0].toUpperCase();
+                    pieceElement.style.cursor = 'default';
+                    cell.appendChild(pieceElement);
+                }
+            });
+            
+            // Update inventory
+            createInventory();
+        }
+
+        function clearAnalysis() {
+            document.querySelectorAll('.cell').forEach(cell => cell.classList.remove('highlight'));
+            document.getElementById('bestMove').textContent = 'Best move will appear here';
+            document.getElementById('evaluation').textContent = 'Click "Analyze Position" to see evaluation';
+            document.getElementById('evaluation').className = 'evaluation';
+        }
+
+        // AI Functions
+        function analyzePosition() {
+            try {
+                const result = getBestMoveWithEval(gameState);
+                const evaluation = result.evaluation;
+                const bestMove = result.move;
+                
+                let evalText = '';
+                let evalClass = '';
+                
+                if (evaluation > 5000) {
+                    evalText = `${gameState.currentPlayer.toUpperCase()} can force a win! (+${evaluation})`;
+                    evalClass = 'evaluation winning';
+                } else if (evaluation < -5000) {
+                    const opponent = gameState.currentPlayer === 'ivory' ? 'EBONY' : 'IVORY';
+                    evalText = `${opponent} can force a win! (${evaluation})`;
+                    evalClass = 'evaluation losing';
+                } else if (Math.abs(evaluation) < 100) {
+                    evalText = `Position is balanced (${evaluation})`;
+                    evalClass = 'evaluation draw';
+                } else if (evaluation > 0) {
+                    evalText = `${gameState.currentPlayer.toUpperCase()} has advantage (+${evaluation})`;
+                    evalClass = 'evaluation winning';
+                } else {
+                    const opponent = gameState.currentPlayer === 'ivory' ? 'EBONY' : 'IVORY';
+                    evalText = `${opponent} has advantage (${evaluation})`;
+                    evalClass = 'evaluation losing';
+                }
+                
+                document.getElementById('evaluation').textContent = evalText;
+                document.getElementById('evaluation').className = evalClass;
+                
+                if (bestMove) {
+                    let moveText = `Best move: Place ${bestMove.size} ${bestMove.color} piece on square ${bestMove.position + 1}`;
+                    
+                    // Add strategic reasoning
+                    if (wouldWin(gameState, bestMove)) {
+                        moveText += ' (Winning move!)';
+                    } else if (blocksOpponentWin(gameState, bestMove)) {
+                        moveText += ' (Blocking opponent win)';
+                    } else {
+                        const squareValue = getSquareValue(bestMove.position);
+                        if (squareValue === 5) {
+                            moveText += ' (Center control)';
+                        } else if (squareValue === 3) {
+                            moveText += ' (Corner control)';
+                        }
+                    }
+                    
+                    document.getElementById('bestMove').textContent = moveText;
+                    document.querySelector(`[data-index="${bestMove.position}"]`).classList.add('highlight');
+                } else {
+                    document.getElementById('bestMove').textContent = 'No moves available';
+                }
+            } catch (error) {
+                console.error('Error analyzing position:', error);
+                document.getElementById('evaluation').textContent = 'Error analyzing position';
+            }
+        }
+
+        function makeAIMove() {
+            try {
+                // Show thinking indicator
+                document.getElementById('bestMove').textContent = '🤖 AI is thinking...';
+                document.getElementById('evaluation').textContent = 'Analyzing position...';
+                
+                // Use setTimeout to allow UI to update
+                setTimeout(() => {
+                    // Get best move with evaluation
+                    const result = getBestMoveWithEval(gameState);
+                    const bestMove = result.move;
+                    const evaluation = result.evaluation;
+                
+                if (!bestMove) {
+                    document.getElementById('bestMove').textContent = 'No valid moves available!';
+                    return;
+                }
+                
+                if (gameState.pieces[bestMove.color][bestMove.size] <= 0) {
+                    document.getElementById('bestMove').textContent = 'AI wanted to play a piece that is not available!';
+                    return;
+                }
+                
+                // Save current state for undo
+                gameState.moveHistory.push({
+                    board: [...gameState.board],
+                    pieces: JSON.parse(JSON.stringify(gameState.pieces)),
+                    currentPlayer: gameState.currentPlayer,
+                    firstMove: gameState.firstMove
+                });
+                
+                // Record the AI move
+                const moveNumber = Math.floor(gameState.moveList.length / 2) + 1;
+                gameState.moveList.push({
+                    moveNumber: moveNumber,
+                    player: bestMove.color,
+                    piece: bestMove.size,
+                    position: bestMove.position + 1,
+                    description: `AI (${bestMove.color}) plays ${bestMove.size} piece on square ${bestMove.position + 1}`
+                });
+                
+                // Make the move
+                gameState.board[bestMove.position] = { color: bestMove.color, size: bestMove.size };
+                gameState.pieces[bestMove.color][bestMove.size]--;
+                
+                // Create detailed move description
+                let moveText = `🤖 AI played: ${bestMove.size} ${bestMove.color} piece on square ${bestMove.position + 1}`;
+                
+                // Add strategic reasoning
+                if (wouldWin(gameState, bestMove)) {
+                    moveText += ' (Winning move!)';
+                } else if (leadsToTwoMoveWin(gameState, bestMove)) {
+                    moveText += ' (Leads to 2-move win!)';
+                } else {
+                    const opponent = bestMove.color === 'ivory' ? 'ebony' : 'ivory';
+                    const opponentThreat = hasImmediateWinningThreat(gameState, opponent);
+                    
+                    if (opponentThreat.canWin && bestMove.position === opponentThreat.winningMove.position) {
+                        moveText += ` (Blocking ${opponent} win on square ${opponentThreat.winningMove.position + 1})`;
+                    } else if (blocksOpponentWin(gameState, bestMove)) {
+                        moveText += ' (Blocking opponent win)';
+                    } else if (createsThreat(gameState, bestMove)) {
+                        moveText += ' (Creating threat)';
+                    } else {
+                        const squareValue = getSquareValue(bestMove.position);
+                        if (squareValue === 5) {
+                            moveText += ' (Center control)';
+                        } else if (squareValue === 3) {
+                            moveText += ' (Corner control)';
+                        }
+                    }
+                }
+                
+                document.getElementById('bestMove').textContent = moveText;
+                
+                // Update evaluation display
+                let evalText = '';
+                if (evaluation > 5000) {
+                    evalText = `AI evaluation: ${gameState.currentPlayer.toUpperCase()} can force a win! (+${evaluation})`;
+                } else if (evaluation < -5000) {
+                    const opponent = gameState.currentPlayer === 'ivory' ? 'EBONY' : 'IVORY';
+                    evalText = `AI evaluation: ${opponent} can force a win! (${evaluation})`;
+                } else if (Math.abs(evaluation) < 100) {
+                    evalText = `AI evaluation: Position is balanced (${evaluation})`;
+                } else if (evaluation > 0) {
+                    evalText = `AI evaluation: ${gameState.currentPlayer.toUpperCase()} has advantage (+${evaluation})`;
+                } else {
+                    const opponent = gameState.currentPlayer === 'ivory' ? 'EBONY' : 'IVORY';
+                    evalText = `AI evaluation: ${opponent} has advantage (${evaluation})`;
+                }
+                
+                document.getElementById('evaluation').textContent = evalText;
+                
+                // Check for win
+                const winner = checkWin();
+                if (winner) {
+                    setTimeout(() => alert(`${winner.toUpperCase()} wins! 🎉`), 100);
+                    return;
+                }
+                
+                // Switch player
+                gameState.currentPlayer = gameState.currentPlayer === 'ivory' ? 'ebony' : 'ivory';
+                gameState.firstMove = false;
+                gameState.selectedPiece = null;
+                
+                updateDisplay();
+            }, 10); // Small delay to allow UI update
+        } catch (error) {
+            console.error('Error making AI move:', error);
+            document.getElementById('bestMove').textContent = 'Error making AI move';
+        }
+    }
+
+        function getBestMoveWithEval(state) {
+            const moves = generateMoves(state);
+            if (moves.length === 0) return { move: null, evaluation: 0 };
+            
+            // Sort moves by priority for better alpha-beta pruning
+            const sortedMoves = sortMovesByPriority(state, moves);
+            
+            let bestMove = null;
+            let bestValue = state.currentPlayer === 'ivory' ? -Infinity : Infinity;
+            
+            // Use iterative deepening with timeout
+            const startTime = Date.now();
+            const timeLimit = 2000; // 2 seconds max
+            
+            for (let depth = 3; depth <= 6; depth++) {
+                let hasTime = true;
+                
+                for (const move of sortedMoves) {
+                    if (Date.now() - startTime > timeLimit) {
+                        hasTime = false;
+                        break;
+                    }
+                    
+                    const newState = makeMove(state, move);
+                    const value = minimax(newState, depth, -Infinity, Infinity, state.currentPlayer === 'ebony', startTime, timeLimit);
+                    
+                    if ((state.currentPlayer === 'ivory' && value > bestValue) ||
+                        (state.currentPlayer === 'ebony' && value < bestValue)) {
+                        bestValue = value;
+                        bestMove = move;
+                    }
+                }
+                
+                if (!hasTime) break;
+            }
+            
+            return { move: bestMove, evaluation: bestValue };
+        }
+
+        function sortMovesByPriority(state, moves) {
+            return moves.sort((a, b) => {
+                // Check for immediate wins first
+                const aWins = wouldWin(state, a);
+                const bWins = wouldWin(state, b);
+                if (aWins && !bWins) return -1;
+                if (!aWins && bWins) return 1;
+                
+                // Check for blocking opponent wins - HIGHEST PRIORITY after winning
+                const opponent = a.color === 'ivory' ? 'ebony' : 'ivory';
+                const opponentThreat = hasImmediateWinningThreat(state, opponent);
+                
+                if (opponentThreat.canWin) {
+                    // If opponent can win, prioritize moves that block their winning move
+                    const aBlocksWinningMove = (a.position === opponentThreat.winningMove.position);
+                    const bBlocksWinningMove = (b.position === opponentThreat.winningMove.position);
+                    
+                    if (aBlocksWinningMove && !bBlocksWinningMove) return -1;
+                    if (!aBlocksWinningMove && bBlocksWinningMove) return 1;
+                }
+                
+                // Check for blocking opponent wins (general blocking)
+                const aBlocks = blocksOpponentWin(state, a);
+                const bBlocks = blocksOpponentWin(state, b);
+                if (aBlocks && !bBlocks) return -1;
+                if (!aBlocks && bBlocks) return 1;
+                
+                // Check for creating immediate threats (2-in-a-row)
+                const aThreat = createsThreat(state, a);
+                const bThreat = createsThreat(state, b);
+                if (aThreat && !bThreat) return -1;
+                if (!aThreat && bThreat) return 1;
+                
+                // Check for moves that lead to 2-move wins
+                const aTwoMoveWin = leadsToTwoMoveWin(state, a);
+                const bTwoMoveWin = leadsToTwoMoveWin(state, b);
+                if (aTwoMoveWin && !bTwoMoveWin) return -1;
+                if (!aTwoMoveWin && bTwoMoveWin) return 1;
+                
+                // Prefer center and corners
+                const aValue = getSquareValue(a.position);
+                const bValue = getSquareValue(b.position);
+                if (aValue !== bValue) return bValue - aValue;
+                
+                // Prefer larger pieces (more strategic value)
+                const sizeOrder = { small: 1, medium: 2, large: 3 };
+                return sizeOrder[b.size] - sizeOrder[a.size];
+            });
+        }
+
+        function wouldWin(state, move) {
+            const newState = makeMove(state, move);
+            return checkWinState(newState) === move.color;
+        }
+
+        function blocksOpponentWin(state, move) {
+            const opponent = move.color === 'ivory' ? 'ebony' : 'ivory';
+            
+            // Check if opponent can win immediately without our move
+            const originalState = { ...state, currentPlayer: opponent };
+            const originalOpponentMoves = generateMoves(originalState);
+            
+            let opponentCanWin = false;
+            let opponentWinningMove = null;
+            
+            for (const oppMove of originalOpponentMoves) {
+                const testState = makeMove(originalState, oppMove);
+                if (checkWinState(testState) === opponent) {
+                    opponentCanWin = true;
+                    opponentWinningMove = oppMove;
+                    break;
+                }
+            }
+            
+            if (!opponentCanWin) {
+                return false; // No immediate threat to block
+            }
+            
+            // Now check if our move prevents this win
+            const stateAfterOurMove = makeMove(state, move);
+            const newState = { ...stateAfterOurMove, currentPlayer: opponent };
+            const newOpponentMoves = generateMoves(newState);
+            
+            for (const oppMove of newOpponentMoves) {
+                const testState = makeMove(newState, oppMove);
+                if (checkWinState(testState) === opponent) {
+                    return false; // Opponent can still win after our move
+                }
+            }
+            
+            return true; // Our move successfully blocks the opponent's win
+        }
+
+        function getSquareValue(position) {
+            // Center is most valuable, then corners, then edges
+            if (position === 4) return 5; // center
+            if (position % 2 === 0) return 3; // corners
+            return 1; // edges
+        }
+
+        function createsThreat(state, move) {
+            // Check if this move creates a 2-in-a-row threat
+            const newState = makeMove(state, move);
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                [0, 4, 8], [2, 4, 6] // diagonals
+            ];
+            
+            for (const pattern of winPatterns) {
+                const cells = pattern.map(i => newState.board[i]);
+                const playerPieces = cells.filter(c => c && c.color === move.color);
+                const opponentPieces = cells.filter(c => c && c.color !== move.color);
+                
+                // If we have 2 pieces and opponent has 0, this creates a threat
+                if (playerPieces.length === 2 && opponentPieces.length === 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function hasImmediateWinningThreat(state, player) {
+            // Check if the given player has an immediate winning threat
+            const tempState = { ...state, currentPlayer: player };
+            const moves = generateMoves(tempState);
+            
+            for (const move of moves) {
+                const testState = makeMove(tempState, move);
+                if (checkWinState(testState) === player) {
+                    return { canWin: true, winningMove: move };
+                }
+            }
+            return { canWin: false, winningMove: null };
+        }
+
+        function hasTwoMoveWin(state, player) {
+            // Check if the given player can win in 2 moves
+            const tempState = { ...state, currentPlayer: player };
+            const moves = generateMoves(tempState);
+            const winningSequences = [];
+            
+            for (const move of moves) {
+                const stateAfterMove = makeMove(tempState, move);
+                const opponent = player === 'ivory' ? 'ebony' : 'ivory';
+                const opponentState = { ...stateAfterMove, currentPlayer: opponent };
+                const opponentMoves = generateMoves(opponentState);
+                
+                // Check if we can still win after opponent's best move
+                let canStillWin = false;
+                for (const ourSecondMove of generateMoves({ ...stateAfterMove, currentPlayer: player })) {
+                    const finalState = makeMove({ ...stateAfterMove, currentPlayer: player }, ourSecondMove);
+                    if (checkWinState(finalState) === player) {
+                        canStillWin = true;
+                        break;
+                    }
+                }
+                
+                if (canStillWin) {
+                    winningSequences.push([move]);
+                }
+            }
+            
+            return { 
+                canWin: winningSequences.length > 0, 
+                moves: winningSequences.length > 0 ? winningSequences[0] : []
+            };
+        }
+
+        function leadsToTwoMoveWin(state, move) {
+            // Check if this move leads to a 2-move win
+            const stateAfterMove = makeMove(state, move);
+            const player = move.color;
+            const opponent = player === 'ivory' ? 'ebony' : 'ivory';
+            
+            // Check if opponent can block our 2-move win
+            const opponentState = { ...stateAfterMove, currentPlayer: opponent };
+            const opponentMoves = generateMoves(opponentState);
+            
+            // Check if we can still win after any opponent move
+            for (const oppMove of opponentMoves) {
+                const stateAfterOpponent = makeMove(opponentState, oppMove);
+                const ourSecondMoveState = { ...stateAfterOpponent, currentPlayer: player };
+                const ourSecondMoves = generateMoves(ourSecondMoveState);
+                
+                let canWin = false;
+                for (const ourSecondMove of ourSecondMoves) {
+                    const finalState = makeMove(ourSecondMoveState, ourSecondMove);
+                    if (checkWinState(finalState) === player) {
+                        canWin = true;
+                        break;
+                    }
+                }
+                
+                if (!canWin) {
+                    return false; // Opponent can block our 2-move win
+                }
+            }
+            
+            return true; // This move leads to an unstoppable 2-move win
+        }
+
+        function minimax(state, depth, alpha, beta, maximizingPlayer, startTime, timeLimit) {
+            // Check time limit
+            if (Date.now() - startTime > timeLimit) {
+                return 0; // Return neutral evaluation if time runs out
+            }
+            
+            const winner = checkWinState(state);
+            
+            if (winner === 'ivory') return 10000;
+            if (winner === 'ebony') return -10000;
+            
+            if (depth === 0) {
+                return evaluatePosition(state);
+            }
+            
+            const moves = generateMoves(state);
+            if (moves.length === 0) return 0;
+            
+            // Sort moves for better pruning
+            const sortedMoves = sortMovesByPriority(state, moves);
+            
+            if (maximizingPlayer) {
+                let maxEval = -Infinity;
+                for (const move of sortedMoves) {
+                    if (Date.now() - startTime > timeLimit) break;
+                    
+                    const newState = makeMove(state, move);
+                    const eval = minimax(newState, depth - 1, alpha, beta, false, startTime, timeLimit);
+                    maxEval = Math.max(maxEval, eval);
+                    alpha = Math.max(alpha, eval);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (const move of sortedMoves) {
+                    if (Date.now() - startTime > timeLimit) break;
+                    
+                    const newState = makeMove(state, move);
+                    const eval = minimax(newState, depth - 1, alpha, beta, true, startTime, timeLimit);
+                    minEval = Math.min(minEval, eval);
+                    beta = Math.min(beta, eval);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        function generateMoves(state) {
+            const moves = [];
+            const sizes = ['large', 'medium', 'small'];
+            
+            for (let pos = 0; pos < 9; pos++) {
+                for (const size of sizes) {
+                    if (state.pieces[state.currentPlayer][size] > 0) {
+                        if (isValidPlacementForState(state, pos, state.currentPlayer, size)) {
+                            moves.push({ position: pos, color: state.currentPlayer, size });
+                        }
+                    }
+                }
+            }
+            
+            return moves;
+        }
+
+        function isValidPlacementForState(state, index, color, size) {
+            const cell = state.board[index];
+            
+            if (state.firstMove && size === 'large' && index === 4) {
+                return false;
+            }
+            
+            if (!cell) return true;
+            
+            const sizeOrder = { small: 1, medium: 2, large: 3 };
+            return sizeOrder[size] > sizeOrder[cell.size];
+        }
+
+        function makeMove(state, move) {
+            const newState = {
+                board: [...state.board],
+                currentPlayer: state.currentPlayer === 'ivory' ? 'ebony' : 'ivory',
+                pieces: JSON.parse(JSON.stringify(state.pieces)),
+                firstMove: false
+            };
+            
+            newState.board[move.position] = { color: move.color, size: move.size };
+            newState.pieces[move.color][move.size]--;
+            
+            return newState;
+        }
+
+        function checkWinState(state) {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+            
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                const cells = [state.board[a], state.board[b], state.board[c]];
+                
+                if (cells[0] && cells[1] && cells[2] && 
+                    cells[0].color === cells[1].color && 
+                    cells[1].color === cells[2].color) {
+                    return cells[0].color;
+                }
+            }
+            
+            return null;
+        }
+
+        function evaluatePosition(state) {
+            const winner = checkWinState(state);
+            if (winner === 'ivory') return 10000;
+            if (winner === 'ebony') return -10000;
+            
+            let score = 0;
+            
+            // Check for immediate winning threats for both players
+            const ivoryThreat = hasImmediateWinningThreat(state, 'ivory');
+            const ebonyThreat = hasImmediateWinningThreat(state, 'ebony');
+            
+            if (ivoryThreat.canWin) {
+                score += 2000; // Very high score for immediate win threat
+            }
+            if (ebonyThreat.canWin) {
+                score -= 2000; // Very high negative score for opponent win threat
+            }
+            
+            // Check for 2-move winning sequences
+            const ivoryTwoMoveWin = hasTwoMoveWin(state, 'ivory');
+            const ebonyTwoMoveWin = hasTwoMoveWin(state, 'ebony');
+            
+            if (ivoryTwoMoveWin.canWin) {
+                score += 1000 + ivoryTwoMoveWin.moves.length * 100; // Bonus for fewer moves needed
+            }
+            if (ebonyTwoMoveWin.canWin) {
+                score -= 1000 + ebonyTwoMoveWin.moves.length * 100;
+            }
+            
+            // Quick pattern evaluation
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+                [0, 4, 8], [2, 4, 6] // diagonals
+            ];
+            
+            for (const pattern of winPatterns) {
+                const cells = pattern.map(i => state.board[i]);
+                const ivoryPieces = cells.filter(c => c && c.color === 'ivory');
+                const ebonyPieces = cells.filter(c => c && c.color === 'ebony');
+                
+                // If both players have pieces, this pattern is contested
+                if (ivoryPieces.length > 0 && ebonyPieces.length > 0) continue;
+                
+                // Score based on piece count and sizes
+                if (ivoryPieces.length === 2) {
+                    score += 500 + Math.max(...ivoryPieces.map(p => getSizeValue(p.size))) * 50;
+                } else if (ebonyPieces.length === 2) {
+                    score -= 500 + Math.max(...ebonyPieces.map(p => getSizeValue(p.size))) * 50;
+                } else if (ivoryPieces.length === 1) {
+                    score += getSizeValue(ivoryPieces[0].size) * 20;
+                } else if (ebonyPieces.length === 1) {
+                    score -= getSizeValue(ebonyPieces[0].size) * 20;
+                }
+            }
+            
+            // Center control (simplified)
+            const centerPiece = state.board[4];
+            if (centerPiece) {
+                score += centerPiece.color === 'ivory' ? 40 : -40;
+            }
+            
+            // Piece advantage (simplified)
+            const ivoryTotal = state.pieces.ivory.large + state.pieces.ivory.medium + state.pieces.ivory.small;
+            const ebonyTotal = state.pieces.ebony.large + state.pieces.ebony.medium + state.pieces.ebony.small;
+            score += (ivoryTotal - ebonyTotal) * 10;
+            
+            return score;
+        }
+
+
+
+        function getSizeValue(size) {
+            return size === 'large' ? 3 : size === 'medium' ? 2 : 1;
+        }
+
+        function findBestMove(state) {
+            return getBestMoveWithEval(state).move;
+        }
+
+        function resetGame() {
+            gameState = {
+                board: Array(9).fill(null),
+                currentPlayer: 'ivory',
+                pieces: {
+                    ivory: { large: 2, medium: 3, small: 3 },
+                    ebony: { large: 2, medium: 3, small: 3 }
+                },
+                firstMove: true,
+                selectedPiece: null,
+                moveHistory: [],
+                moveList: []
+            };
+            
+            clearAnalysis();
+            updateDisplay();
+        }
+
+        function undoMove() {
+            if (gameState.moveHistory.length === 0) return;
+            
+            const previousState = gameState.moveHistory.pop();
+            gameState.board = previousState.board;
+            gameState.pieces = previousState.pieces;
+            gameState.currentPlayer = previousState.currentPlayer;
+            gameState.firstMove = previousState.firstMove;
+            gameState.selectedPiece = null;
+            
+            // Remove the last move from move list
+            if (gameState.moveList.length > 0) {
+                gameState.moveList.pop();
+            }
+            
+            clearAnalysis();
+            updateDisplay();
+        }
+
+        function togglePlayer() {
+            gameState.currentPlayer = gameState.currentPlayer === 'ivory' ? 'ebony' : 'ivory';
+            gameState.selectedPiece = null;
+            clearAnalysis();
+            updateDisplay();
+        }
+
+        // Move List Functions
+        function showMoveList() {
+            const modal = document.getElementById('moveListModal');
+            const moveListText = document.getElementById('moveListText');
+            
+            if (gameState.moveList.length === 0) {
+                moveListText.textContent = 'No moves have been played yet.';
+            } else {
+                let moveListString = `Gobblet Game Move List\n`;
+                moveListString += `========================\n\n`;
+                
+                // Add game info
+                const winner = checkWin();
+                if (winner) {
+                    moveListString += `Game Result: ${winner.toUpperCase()} WINS!\n`;
+                } else {
+                    moveListString += `Game Status: In Progress (${gameState.currentPlayer.toUpperCase()}'s turn)\n`;
+                }
+                moveListString += `Total Moves: ${gameState.moveList.length}\n\n`;
+                
+                // Add moves
+                moveListString += `Moves:\n`;
+                moveListString += `------\n`;
+                
+                for (let i = 0; i < gameState.moveList.length; i++) {
+                    const move = gameState.moveList[i];
+                    const moveNumber = Math.floor(i / 2) + 1;
+                    const isFirstMove = i % 2 === 0;
+                    
+                    if (isFirstMove) {
+                        moveListString += `${moveNumber}. `;
+                    } else {
+                        moveListString += `    `;
+                    }
+                    
+                    moveListString += `${move.description}\n`;
+                }
+                
+                // Add final board state
+                moveListString += `\nFinal Board State:\n`;
+                moveListString += `-----------------\n`;
+                for (let row = 0; row < 3; row++) {
+                    let rowString = '';
+                    for (let col = 0; col < 3; col++) {
+                        const index = row * 3 + col;
+                        const piece = gameState.board[index];
+                        if (piece) {
+                            rowString += `${piece.color.charAt(0).toUpperCase()}${piece.size.charAt(0).toUpperCase()} `;
+                        } else {
+                            rowString += `-- `;
+                        }
+                    }
+                    moveListString += `${rowString.trim()}\n`;
+                }
+                
+                // Add piece counts
+                moveListString += `\nRemaining Pieces:\n`;
+                moveListString += `-----------------\n`;
+                moveListString += `Ivory: L:${gameState.pieces.ivory.large} M:${gameState.pieces.ivory.medium} S:${gameState.pieces.ivory.small}\n`;
+                moveListString += `Ebony: L:${gameState.pieces.ebony.large} M:${gameState.pieces.ebony.medium} S:${gameState.pieces.ebony.small}\n`;
+                
+                moveListText.textContent = moveListString;
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function closeMoveList() {
+            document.getElementById('moveListModal').style.display = 'none';
+        }
+
+        function copyMoveList() {
+            const moveListText = document.getElementById('moveListText');
+            const textToCopy = moveListText.textContent;
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                // Show temporary success message
+                const originalText = moveListText.textContent;
+                moveListText.textContent = '✅ Move list copied to clipboard!\n\n' + originalText;
+                
+                setTimeout(() => {
+                    moveListText.textContent = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                alert('Failed to copy move list to clipboard');
+            });
+        }
+
+        // Close modal when clicking outside of it
+        window.onclick = function(event) {
+            const modal = document.getElementById('moveListModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Initialize the game when the page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
